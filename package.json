@@ -1,0 +1,21 @@
+{
+	"name": "obsidian-markdump",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Export an Obsidian note to Markdown with embeds inlined, plus Typst and PDF.",
+	"main": "main.js",
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc --noEmit --skipLibCheck && node esbuild.config.mjs production",
+		"typecheck": "tsc --noEmit --skipLibCheck",
+		"test": "node --experimental-strip-types --test tests/*.test.ts"
+	},
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^22.15.17",
+		"esbuild": "0.25.5",
+		"obsidian": "1.16.0",
+		"typescript": "^5.8.3"
+	}
+}
