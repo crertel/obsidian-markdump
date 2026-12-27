@@ -1,4 +1,6 @@
 import obsidianmd from "eslint-plugin-obsidianmd";
+import { DEFAULT_ACRONYMS } from "eslint-plugin-obsidianmd/dist/lib/rules/ui/acronyms.js";
+import { DEFAULT_BRANDS } from "eslint-plugin-obsidianmd/dist/lib/rules/ui/brands.js";
 import globals from "globals";
 import { globalIgnores, defineConfig } from "eslint/config";
 
@@ -32,4 +34,19 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		rules: {
+			// These options replace the plugin defaults, so the defaults are spread back in.
+			// "markdump" and "typst" are literal folder and binary names.
+			"obsidianmd/ui/sentence-case": [
+				"warn",
+				{
+					enforceCamelCaseLower: true,
+					brands: [...DEFAULT_BRANDS, "Nix"],
+					acronyms: [...DEFAULT_ACRONYMS, "PATH"],
+					ignoreRegex: ["^markdump$", "^typst$"],
+				},
+			],
+		},
+	},
 );

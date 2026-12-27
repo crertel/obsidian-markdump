@@ -1,11 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { Plugin, PluginSettingTab, Setting, TFile } from "obsidian";
+import { Plugin, PluginSettingTab, Setting, TFile, type SettingDefinitionItem } from "obsidian";
 import { ExportDialog, openExportPath } from "./exportDialog.ts";
 import { exportNote, type ExportReport } from "./exportNote.ts";
 import { slug } from "./lib/expand.ts";
 import type { Lookup } from "./lib/expand.ts";
-import { DEFAULT_SETTINGS, type MarkdumpSettings } from "./settings.ts";
+import { assignSetting, DEFAULT_SETTINGS, type MarkdumpSettings } from "./settings.ts";
 
 export default class MarkdumpPlugin extends Plugin {
 	settings: MarkdumpSettings = DEFAULT_SETTINGS;
@@ -135,6 +135,37 @@ class MarkdumpSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
+	// Obsidian 1.13 and later indexes this for settings search. display() remains for older versions.
+	getSettingDefinitions(): SettingDefinitionItem<keyof MarkdumpSettings>[] {
+		return [
+			{
+				name: "Output folder",
+				desc: "Vault-relative folder, or an absolute directory. Each note is written into a subfolder.",
+				control: { type: "text", key: "outputFolder", placeholder: "markdump" },
+			},
+			{
+				name: "Typst binary",
+				desc: "Used to compile the PDF. A Nix shell provides typst on PATH.",
+				control: { type: "text", key: "typstBin", placeholder: "typst" },
+			},
+			{
+				name: "Typst font",
+				desc: "Optional font family. Leave empty to use the compiler default.",
+				control: { type: "text", key: "font" },
+			},
+			{
+				name: "Nest headings",
+				desc: "Shift headings inside an embed so they sit under the heading that contains the embed.",
+				control: { type: "toggle", key: "shiftHeadings" },
+			},
+		];
+	}
+
+	override async setControlValue(key: string, value: unknown): Promise<void> {
+		assignSetting(this.plugin.settings, key, value);
+		await this.plugin.saveSettings();
+	}
+
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -143,8 +174,7 @@ class MarkdumpSettingTab extends PluginSettingTab {
 			.setDesc("Vault-relative folder, or an absolute directory. Each note is written into a subfolder.")
 			.addText((text) =>
 				text.setPlaceholder("markdump").setValue(this.plugin.settings.outputFolder).onChange(async (value) => {
-					this.plugin.settings.outputFolder = value.trim() || "markdump";
-					await this.plugin.saveSettings();
+					await this.setControlValue("outputFolder", value);
 				}),
 			);
 		new Setting(containerEl)
@@ -152,8 +182,7 @@ class MarkdumpSettingTab extends PluginSettingTab {
 			.setDesc("Used to compile the PDF. A Nix shell provides typst on PATH.")
 			.addText((text) =>
 				text.setPlaceholder("typst").setValue(this.plugin.settings.typstBin).onChange(async (value) => {
-					this.plugin.settings.typstBin = value.trim() || "typst";
-					await this.plugin.saveSettings();
+					await this.setControlValue("typstBin", value);
 				}),
 			);
 		new Setting(containerEl)
@@ -161,8 +190,7 @@ class MarkdumpSettingTab extends PluginSettingTab {
 			.setDesc("Optional font family. Leave empty to use the compiler default.")
 			.addText((text) =>
 				text.setPlaceholder("").setValue(this.plugin.settings.font).onChange(async (value) => {
-					this.plugin.settings.font = value.trim();
-					await this.plugin.saveSettings();
+					await this.setControlValue("font", value);
 				}),
 			);
 		new Setting(containerEl)
@@ -170,8 +198,7 @@ class MarkdumpSettingTab extends PluginSettingTab {
 			.setDesc("Shift headings inside an embed so they sit under the heading that contains the embed.")
 			.addToggle((toggle) =>
 				toggle.setValue(this.plugin.settings.shiftHeadings).onChange(async (value) => {
-					this.plugin.settings.shiftHeadings = value;
-					await this.plugin.saveSettings();
+					await this.setControlValue("shiftHeadings", value);
 				}),
 			);
 	}
