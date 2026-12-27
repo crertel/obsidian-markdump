@@ -1,7 +1,7 @@
 {
 	"id": "markdump",
 	"name": "Markdump",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"minAppVersion": "1.5.7",
 	"description": "Export a note to Markdown with embeds inlined, plus Typst and PDF.",
 	"author": "Markdump contributors",

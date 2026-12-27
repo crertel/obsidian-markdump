@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-markdump",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"private": true,
 	"description": "Export an Obsidian note to Markdown with embeds inlined, plus Typst and PDF.",
 	"main": "main.js",
