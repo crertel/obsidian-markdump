@@ -110,7 +110,8 @@ export default class MarkdumpPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
+		const stored: unknown = await this.loadData();
+		this.settings = settingsFromStored(stored);
 	}
 
 	async saveSettings(): Promise<void> {
@@ -166,6 +167,20 @@ class MarkdumpSettingTab extends PluginSettingTab {
 				}),
 			);
 	}
+}
+
+function settingsFromStored(value: unknown): MarkdumpSettings {
+	const record = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+	const outputFolder = record.outputFolder;
+	const typstBin = record.typstBin;
+	const font = record.font;
+	const shiftHeadings = record.shiftHeadings;
+	return {
+		outputFolder: typeof outputFolder === "string" && outputFolder.trim() ? outputFolder.trim() : DEFAULT_SETTINGS.outputFolder,
+		typstBin: typeof typstBin === "string" && typstBin.trim() ? typstBin.trim() : DEFAULT_SETTINGS.typstBin,
+		font: typeof font === "string" ? font.trim() : DEFAULT_SETTINGS.font,
+		shiftHeadings: typeof shiftHeadings === "boolean" ? shiftHeadings : DEFAULT_SETTINGS.shiftHeadings,
+	};
 }
 
 function sanitize(name: string): string {

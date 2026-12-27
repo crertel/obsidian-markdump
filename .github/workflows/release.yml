@@ -1,0 +1,74 @@
+name: Release Obsidian plugin
+
+on:
+    push:
+        tags:
+            - "*"
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Use Node.js
+              uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Check release tag
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  manifest="$(jq -r .version manifest.json)"
+                  package="$(jq -r .version package.json)"
+                  if [ "$tag" != "$manifest" ] || [ "$tag" != "$package" ]; then
+                    echo "Tag $tag must match manifest.json ($manifest) and package.json ($package), with no v prefix."
+                    exit 1
+                  fi
+                  jq -e --arg version "$tag" 'has($version)' versions.json >/dev/null
+
+            - name: Install Typst
+              uses: typst-community/setup-typst@v5
+              with:
+                  typst-version: "0.15.1"
+
+            - name: Install fonts
+              run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+
+            - name: Build plugin
+              run: |
+                  npm ci
+                  npm test
+                  npm run build
+              env:
+                  MARKDUMP_REQUIRE_TYPST: "1"
+                  MARKDUMP_TYPST_FONT: Liberation Serif
+                  TYPST_FONT_PATHS: /usr/share/fonts/truetype/liberation
+
+            - name: Check for optional styles
+              id: styles
+              run: |
+                  [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+
+            - name: Attest build provenance
+              uses: actions/attest@v4
+              with:
+                  subject-path: |
+                      main.js
+                      ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+
+            - name: Create release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+
+                  gh release create "$tag" \
+                    --title="$tag" \
+                    --draft \
+                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}

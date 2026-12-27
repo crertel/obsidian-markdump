@@ -19,10 +19,29 @@ The Nix flake provides Node, the Typst compiler, and a font the tests can use.
 nix develop
 npm install
 npm test
+npm run lint
 npm run build
 ```
 
-`nix build` runs the tests and the production bundle. The result contains `main.js` and `manifest.json`. Copy both into `<vault>/.obsidian/plugins/markdump/`, then enable Markdump in Community plugins.
+`nix build` runs the tests, the linter, and the production bundle. The result contains `main.js` and `manifest.json`. Copy both into `<vault>/.obsidian/plugins/markdump/`, then enable Markdump in Community plugins.
+
+## Releasing
+
+Releases follow the [Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin). Pushing a tag builds the plugin and opens a draft GitHub release. Obsidian installs `main.js` and `manifest.json` from that release, and the tag has to be the version in `manifest.json` with no `v` prefix.
+
+- If the release needs a newer Obsidian, update `minAppVersion` in `manifest.json` first.
+- Run `npm version patch`, `npm version minor`, or `npm version major`. That bumps `package.json` and `manifest.json`, adds the version to `versions.json`, commits, and tags `x.y.z`. `.npmrc` sets `tag-version-prefix=""`.
+- Push the commit and the tag: `git push`, then `git push origin x.y.z`.
+- The [release workflow](.github/workflows/release.yml) tests, builds `main.js`, attests the build, and creates a draft release with `main.js` and `manifest.json` attached.
+- Open the draft, add notes, and publish it.
+
+The current version is already `0.1.0`, so the first release is `git tag 0.1.0 && git push origin 0.1.0`. Later releases go through `npm version`.
+
+In the repository settings, under Actions, General, Workflow permissions, select **Read and write permissions**. The release job needs that to open the draft.
+
+Every push and pull request runs [the build workflow](.github/workflows/lint.yml): install, build, and lint on Node 20, 22, and 24, and the tests on Node 22 and 24. Node 20 does not implement the type stripping the tests use.
+
+Submit the published release from the developer dashboard at [community.obsidian.md](https://community.obsidian.md). Later releases are picked up from GitHub without submitting again.
 
 Set **Typst binary** in the plugin settings if Obsidian is not launched from a shell that has `typst` on `PATH`. The Nix package is `typst`. The PDF step is skipped, and the Markdown and Typst files are still written, when the compiler cannot be started.
 

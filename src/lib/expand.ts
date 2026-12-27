@@ -128,7 +128,7 @@ async function renderEmbed(
 		}
 		const fileName = attachments.find((item) => item.sourceKey === hit.key)!.fileName;
 		const title = embed.spec.width ? ` "w=${embed.spec.width}"` : "";
-		const alt = hit.baseName.replace(/\.[^.]+$/, "").replace(/[\[\]]/g, "");
+		const alt = hit.baseName.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "");
 		return `![${alt}](assets/${encodeURIComponent(fileName)}${title})`;
 	}
 	const sub = embed.spec.block ? `^${embed.spec.block}` : embed.spec.heading ?? "";

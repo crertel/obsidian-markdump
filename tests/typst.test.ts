@@ -8,7 +8,7 @@ import { toTypst } from "../src/lib/typst.ts";
 
 const sample = ["# Field notes", "", "The *river* rose.", "", "> [!warning] Bank", "> Stay back.", "", "- [ ] mark the gauge", "", "$$", "\\frac{a}{b}", "$$"].join("\n");
 
-test("emits typst for headings, callouts, tasks, and mitex", () => {
+void test("emits typst for headings, callouts, tasks, and mitex", () => {
 	const typst = toTypst(sample);
 	assert.match(typst, /= Field notes/);
 	assert.match(typst, /#emph\[river\]/);
@@ -19,12 +19,12 @@ test("emits typst for headings, callouts, tasks, and mitex", () => {
 	assert.match(typst, /\\frac\{a\}\{b\}/);
 });
 
-test("keeps sibling items in a nested list", () => {
+void test("keeps sibling items in a nested list", () => {
 	const typst = toTypst("- outer\n  - one\n  - two\n");
 	assert.match(typst, /- outer\n {2}- one\n {2}- two/);
 });
 
-test("compiles a note that has no package imports", async () => {
+void test("compiles a note that has no package imports", async () => {
 	const font = process.env.MARKDUMP_TYPST_FONT;
 	const typst = toTypst("# Field notes\n\nThe river rose.\n", { font: font || undefined });
 	assert.doesNotMatch(typst, /mitex/);

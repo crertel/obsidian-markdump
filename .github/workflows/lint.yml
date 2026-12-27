@@ -1,0 +1,52 @@
+name: Node.js build
+
+on:
+    push:
+        branches: ["**"]
+    pull_request:
+        branches: ["**"]
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        strategy:
+            matrix:
+                node-version: [20.x, 22.x, 24.x]
+                # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+
+        steps:
+            - uses: actions/checkout@v6
+            - name: Use Node.js ${{ matrix.node-version }}
+              uses: actions/setup-node@v6
+              with:
+                  node-version: ${{ matrix.node-version }}
+                  cache: npm
+            - run: npm ci
+            - run: npm run build --if-present
+            - run: npm run lint
+            # Node 20 cannot run the tests: they import TypeScript with Node's type stripping, added in Node 22.
+            - name: Install Typst
+              if: matrix.node-version != '20.x'
+              uses: typst-community/setup-typst@v5
+              with:
+                  typst-version: "0.15.1"
+            - name: Install fonts
+              if: matrix.node-version != '20.x'
+              run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+            - name: Test
+              if: matrix.node-version != '20.x'
+              run: npm test
+              env:
+                  MARKDUMP_REQUIRE_TYPST: "1"
+                  MARKDUMP_TYPST_FONT: Liberation Serif
+                  TYPST_FONT_PATHS: /usr/share/fonts/truetype/liberation
+            - name: Check version files
+              run: |
+                  manifest="$(jq -r .version manifest.json)"
+                  package="$(jq -r .version package.json)"
+                  if [ "$manifest" != "$package" ]; then
+                    echo "manifest.json $manifest does not match package.json $package"
+                    exit 1
+                  fi
+                  jq -e --arg version "$manifest" 'has($version)' versions.json >/dev/null

@@ -409,7 +409,7 @@ function indexOfBalanced(text: string, from: number, open: string, close: string
 }
 
 function escapeMarkup(text: string): string {
-	return text.replace(/[\\#$*_`<>=@+[\]\-]/g, (ch) => `\\${ch}`);
+	return text.replace(/[\\#$*_`<>=@+[\]-]/g, (ch) => `\\${ch}`);
 }
 
 function typstString(value: string): string {

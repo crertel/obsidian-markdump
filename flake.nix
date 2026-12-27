@@ -30,7 +30,7 @@
             pname = "obsidian-markdump";
             version = "0.1.0";
             src = ./.;
-            npmDepsHash = "sha256-ptsQ6dSWiA1AgtpNsAP3G9ySQ8OxB7X76aIwRDODMto=";
+            npmDepsHash = "sha256-DAW+axqIns7eD2dpiQKqeanMqcZ4Hdt1Zds2ZeGTd5E=";
 
             nativeBuildInputs = [ pkgs.typst ];
 
@@ -41,6 +41,7 @@
             buildPhase = ''
               runHook preBuild
               npm test
+              npm run lint
               npm run build
               runHook postBuild
             '';

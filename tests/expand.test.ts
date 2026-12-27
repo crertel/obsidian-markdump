@@ -4,7 +4,7 @@ import { expandDocument } from "../src/lib/expand.ts";
 import { extractBlock, extractHeading } from "../src/lib/refs.ts";
 import { vault } from "./vault.ts";
 
-test("inlines a note, a heading, and a block", async () => {
+void test("inlines a note, a heading, and a block", async () => {
 	const result = await expandDocument(
 		["# Daily", "", "See [[Source|the source]].", "", "![[Source#Findings]]", "", "![[Source#^todo]]", ""].join("\n"),
 		"Daily.md",
@@ -25,7 +25,7 @@ test("inlines a note, a heading, and a block", async () => {
 	assert.equal(result.warnings.length, 0);
 });
 
-test("keeps the root frontmatter and drops it from an embed", async () => {
+void test("keeps the root frontmatter and drops it from an embed", async () => {
 	const result = await expandDocument(["---", "title: daily", "---", "![[Note]]"].join("\n"), "Daily.md", {
 		shiftHeadings: false,
 		resolve: vault({
@@ -38,7 +38,7 @@ test("keeps the root frontmatter and drops it from an embed", async () => {
 	assert.doesNotMatch(result.markdown, /draft: true/);
 });
 
-test("leaves an embed inside a code fence alone", async () => {
+void test("leaves an embed inside a code fence alone", async () => {
 	const result = await expandDocument(["```", "![[Note]]", "```"].join("\n"), "Daily.md", {
 		shiftHeadings: true,
 		resolve: vault({ "Daily.md": "", "Note.md": "Secret." }),
@@ -47,7 +47,7 @@ test("leaves an embed inside a code fence alone", async () => {
 	assert.doesNotMatch(result.markdown, /Secret/);
 });
 
-test("names a missing embed and a cycle", async () => {
+void test("names a missing embed and a cycle", async () => {
 	const missing = await expandDocument("![[Gone]]\n", "Daily.md", {
 		shiftHeadings: true,
 		resolve: vault({ "Daily.md": "" }),
@@ -65,7 +65,7 @@ test("names a missing embed and a cycle", async () => {
 	assert.match(cycle.markdown, /Circular/);
 });
 
-test("copies an image embed and keeps its width", async () => {
+void test("copies an image embed and keeps its width", async () => {
 	const result = await expandDocument("![[photos/square.png|240]]\n", "Daily.md", {
 		shiftHeadings: true,
 		resolve: vault({}, { "photos/square.png": "png" }),
@@ -74,7 +74,7 @@ test("copies an image embed and keeps its width", async () => {
 	assert.match(result.markdown, /!\[square\]\(assets\/[0-9a-f]+-square\.png "w=240"\)/);
 });
 
-test("slices headings and blocks", () => {
+void test("slices headings and blocks", () => {
 	const text = ["```", "# Fake", "```", "# Real", "yes", "# Next"].join("\n");
 	assert.equal(extractHeading(text, "Real"), "# Real\nyes");
 	assert.equal(extractBlock("Alpha.\n\n^keep\n", "keep"), "Alpha.");
