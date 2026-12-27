@@ -11,6 +11,8 @@ Wikilinks become ordinary Markdown links. A missing or circular embed stays visi
 
 The Markdown file is the dump. The `.typ` and the PDF are that same text, typeset.
 
+**Markdump: Export note** opens a dialog for the active note. It shows the output folder, and writes the files after you confirm. Turn on **Open the PDF** to open that file when the export finishes. The same dialog then lists unresolved references and any PDF error, and can open the PDF or the folder.
+
 ## Build
 
 The Nix flake provides Node, the Typst compiler, and a font the tests can use.
@@ -23,7 +25,7 @@ npm run lint
 npm run build
 ```
 
-`nix build` runs the tests, the linter, and the production bundle. The result contains `main.js` and `manifest.json`. Copy both into `<vault>/.obsidian/plugins/markdump/`, then enable Markdump in Community plugins.
+`nix build` runs the tests, the linter, and the production bundle. The result contains `main.js`, `manifest.json`, and `styles.css`. Copy all three into `<vault>/.obsidian/plugins/markdump/`, then enable Markdump in Community plugins.
 
 ## Releasing
 

@@ -49,7 +49,7 @@
             installPhase = ''
               runHook preInstall
               mkdir -p $out
-              cp main.js manifest.json $out/
+              cp main.js manifest.json styles.css $out/
               runHook postInstall
             '';
 

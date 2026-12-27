@@ -1,7 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { Notice, Plugin, PluginSettingTab, Setting, TFile } from "obsidian";
-import { exportNote } from "./exportNote.ts";
+import { Plugin, PluginSettingTab, Setting, TFile } from "obsidian";
+import { ExportDialog, openExportPath } from "./exportDialog.ts";
+import { exportNote, type ExportReport } from "./exportNote.ts";
 import { slug } from "./lib/expand.ts";
 import type { Lookup } from "./lib/expand.ts";
 import { DEFAULT_SETTINGS, type MarkdumpSettings } from "./settings.ts";
@@ -18,7 +19,7 @@ export default class MarkdumpPlugin extends Plugin {
 			checkCallback: (checking) => {
 				const file = this.app.workspace.getActiveFile();
 				if (!file || file.extension !== "md") return false;
-				if (!checking) void this.exportFile(file);
+				if (!checking) this.openExportDialog(file);
 				return true;
 			},
 		});
@@ -27,40 +28,49 @@ export default class MarkdumpPlugin extends Plugin {
 				if (!(file instanceof TFile) || file.extension !== "md") return;
 				menu.addItem((item) => {
 					item.setTitle("Markdump: Export note").setIcon("file-output").onClick(() => {
-						void this.exportFile(file);
+						this.openExportDialog(file);
 					});
 				});
 			}),
 		);
 	}
 
-	async exportFile(file: TFile): Promise<void> {
+	openExportDialog(file: TFile): void {
+		let directory = "";
+		let blocked: string | undefined;
 		try {
-			const directory = await this.outputDirectory(file.basename);
-			const report = await exportNote({
-				notePath: file.path,
-				noteName: file.basename,
-				text: await this.app.vault.read(file),
-				outputDirectory: directory,
-				resolve: (link, sourcePath) => this.lookup(link, sourcePath),
-				resolveLink: (link, sourcePath, alias, subpath) => this.linkHref(link, sourcePath, alias, subpath),
-				readBinary: async (sourceKey) => {
-					const target = this.app.vault.getFileByPath(sourceKey);
-					if (!target) throw new Error(`Missing attachment ${sourceKey}`);
-					return new Uint8Array(await this.app.vault.readBinary(target));
-				},
-				typstBin: this.settings.typstBin || "typst",
-				font: this.settings.font,
-				shiftHeadings: this.settings.shiftHeadings,
-			});
-			const warning = report.warnings.length > 0 ? ` ${report.warnings.length} unresolved reference${report.warnings.length === 1 ? "" : "s"}.` : "";
-			if (report.pdfWritten) new Notice(`Exported ${file.basename}.${warning}`);
-			else new Notice(`Wrote Markdown and Typst for ${file.basename}. PDF failed: ${report.pdfError ?? "unknown error"}.${warning}`);
+			directory = this.exportPath(file.basename);
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			new Notice(`Markdump failed: ${message}`);
-			console.error("Markdump failed", error);
+			blocked = error instanceof Error ? error.message : String(error);
 		}
+		new ExportDialog(this.app, {
+			noteName: file.basename,
+			directory,
+			blocked,
+			run: () => this.exportFile(file),
+			openPath: openExportPath,
+		}).open();
+	}
+
+	private async exportFile(file: TFile): Promise<ExportReport> {
+		const directory = this.exportPath(file.basename);
+		await mkdir(directory, { recursive: true });
+		return exportNote({
+			notePath: file.path,
+			noteName: file.basename,
+			text: await this.app.vault.read(file),
+			outputDirectory: directory,
+			resolve: (link, sourcePath) => this.lookup(link, sourcePath),
+			resolveLink: (link, sourcePath, alias, subpath) => this.linkHref(link, sourcePath, alias, subpath),
+			readBinary: async (sourceKey) => {
+				const target = this.app.vault.getFileByPath(sourceKey);
+				if (!target) throw new Error(`Missing attachment ${sourceKey}`);
+				return new Uint8Array(await this.app.vault.readBinary(target));
+			},
+			typstBin: this.settings.typstBin || "typst",
+			font: this.settings.font,
+			shiftHeadings: this.settings.shiftHeadings,
+		});
 	}
 
 	private async lookup(link: string, sourcePath: string): Promise<Lookup> {
@@ -98,15 +108,13 @@ export default class MarkdumpPlugin extends Plugin {
 		return base;
 	}
 
-	private async outputDirectory(noteName: string): Promise<string> {
+	private exportPath(noteName: string): string {
 		const folder = sanitize(noteName);
 		const configured = this.settings.outputFolder.trim() || "markdump";
 		if (path.isAbsolute(configured)) return path.join(configured, folder);
-		const adapter = this.app.vault.adapter as { getBasePath?: () => string; mkdir?: (dir: string) => Promise<void> };
+		const adapter = this.app.vault.adapter as { getBasePath?: () => string };
 		if (!adapter.getBasePath) throw new Error("Markdump needs the desktop app to write the export.");
-		const directory = path.join(adapter.getBasePath(), configured, folder);
-		await mkdir(directory, { recursive: true });
-		return directory;
+		return path.join(adapter.getBasePath(), configured, folder);
 	}
 
 	async loadSettings(): Promise<void> {

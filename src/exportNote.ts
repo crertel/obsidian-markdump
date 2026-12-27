@@ -19,6 +19,9 @@ export interface ExportRequest {
 
 export interface ExportReport {
 	directory: string;
+	markdownPath: string;
+	typstPath: string;
+	pdfPath: string;
 	markdownWritten: boolean;
 	typstWritten: boolean;
 	pdfWritten: boolean;
@@ -39,12 +42,18 @@ export async function exportNote(request: ExportRequest): Promise<ExportReport> 
 		await writeFile(path.join(directory, "assets", attachment.fileName), bytes);
 	}
 	const base = sanitize(request.noteName);
-	await writeFile(path.join(directory, `${base}.md`), expanded.markdown);
+	const markdownPath = path.join(directory, `${base}.md`);
+	const typstPath = path.join(directory, `${base}.typ`);
+	const pdfPath = path.join(directory, `${base}.pdf`);
+	await writeFile(markdownPath, expanded.markdown);
 	const typst = toTypst(expanded.markdown, { font: request.font || undefined });
-	await writeFile(path.join(directory, `${base}.typ`), typst);
+	await writeFile(typstPath, typst);
 
 	const report: ExportReport = {
 		directory,
+		markdownPath,
+		typstPath,
+		pdfPath,
 		markdownWritten: true,
 		typstWritten: true,
 		pdfWritten: false,

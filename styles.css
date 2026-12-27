@@ -1,0 +1,12 @@
+.markdump-path {
+	display: block;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	margin-top: 0.25em;
+}
+
+.markdump-error {
+	white-space: pre-wrap;
+	max-height: 12em;
+	overflow: auto;
+}
