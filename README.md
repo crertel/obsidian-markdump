@@ -13,6 +13,12 @@ The Markdown file is the dump. The `.typ` and the PDF are that same text, typese
 
 **Markdump: Export note** opens a dialog for the active note. It shows the output folder, and writes the files after you confirm. Turn on **Open the PDF** to open that file when the export finishes. The same dialog then lists unresolved references and any PDF error, and can open the PDF or the folder.
 
+## Files and network
+
+The export is written with Node, not through the vault. The default folder, `markdump/` inside the vault, stays in the vault. An absolute output folder, or a relative folder that contains `..`, writes outside the vault so the dump can live somewhere else.
+
+The plugin itself makes no network requests. If the note contains math, the Typst compile imports `@preview/mitex`, and Typst downloads that package from [Typst Universe](https://typst.app/universe/package/mitex) unless it is already cached.
+
 ## Build
 
 The Nix flake provides Node, the Typst compiler, and a font the tests can use.
